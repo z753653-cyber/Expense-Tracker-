@@ -1,218 +1,134 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+import tkinter as tk
+from tkinter import ttk, messagebox
+import json
+from datetime import datetime
+import os
 
-# C extensions
-*.so
+class ExpenseTracker:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Expense Tracker")
+        self.filename = 'expenses.json'
+        self.data = self.load_data()
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+        # Интерфейс ввода
+        frame_input = tk.LabelFrame(root, text="Добавить расход", padx=10, pady=10)
+        frame_input.pack(padx=10, pady=5, fill="x")
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
+        tk.Label(frame_input, text="Сумма:").grid(row=0, column=0)
+        self.ent_amount = tk.Entry(frame_input)
+        self.ent_amount.grid(row=0, column=1)
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+        tk.Label(frame_input, text="Категория:").grid(row=0, column=2)
+        self.cb_category = ttk.Combobox(frame_input, values=["Еда", "Транспорт", "Развлечения", "Жилье", "Другое"])
+        self.cb_category.grid(row=0, column=3)
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-.hypothesis/
-.pytest_cache/
-cover/
+        tk.Label(frame_input, text="Дата (ГГГГ-ММ-ДД):").grid(row=0, column=4)
+        self.ent_date = tk.Entry(frame_input)
+        self.ent_date.insert(0, datetime.now().strftime("%Y-%m-%d"))
+        self.ent_date.grid(row=0, column=5)
 
-# Translations
-*.mo
-*.pot
+        btn_add = tk.Button(frame_input, text="Добавить расход", command=self.add_expense)
+        btn_add.grid(row=0, column=6, padx=10)
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+        # Интерфейс фильтрации
+        frame_filter = tk.LabelFrame(root, text="Фильтры и Итоги", padx=10, pady=10)
+        frame_filter.pack(padx=10, pady=5, fill="x")
 
-# Flask stuff:
-instance/
-.webassets-cache
+        tk.Label(frame_filter, text="Категория:").grid(row=0, column=0)
+        self.filter_cat = ttk.Combobox(frame_filter, values=["Все"] + ["Еда", "Транспорт", "Развлечения", "Жилье", "Другое"])
+        self.filter_cat.current(0)
+        self.filter_cat.grid(row=0, column=1)
 
-# Scrapy stuff:
-.scrapy
+        tk.Label(frame_filter, text="С:").grid(row=0, column=2)
+        self.filter_start = tk.Entry(frame_filter, width=12)
+        self.filter_start.grid(row=0, column=3)
 
-# Sphinx documentation
-docs/_build/
+        tk.Label(frame_filter, text="По:").grid(row=0, column=4)
+        self.filter_end = tk.Entry(frame_filter, width=12)
+        self.filter_end.grid(row=0, column=5)
 
-# PyBuilder
-.pybuilder/
-target/
+        btn_filter = tk.Button(frame_filter, text="Применить", command=self.update_table)
+        btn_filter.grid(row=0, column=6, padx=5)
 
-# Jupyter Notebook
-.ipynb_checkpoints
+        self.lbl_total = tk.Label(frame_filter, text="Итого: 0", font=('Arial', 10, 'bold'))
+        self.lbl_total.grid(row=0, column=7, padx=20)
 
-# IPython
-profile_default/
-ipython_config.py
+        # Таблица
+        self.tree = ttk.Treeview(root, columns=("Сумма", "Категория", "Дата"), show='headings')
+        self.tree.heading("Сумма", text="Сумма")
+        self.tree.heading("Категория", text="Категория")
+        self.tree.heading("Дата", text="Дата")
+        self.tree.pack(padx=10, pady=10, fill="both", expand=True)
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
+        self.update_table()
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
+    def load_data(self):
+        if os.path.exists(self.filename):
+            with open(self.filename, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        return []
 
-# UV
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
+    def save_data(self):
+        with open(self.filename, 'w', encoding='utf-8') as f:
+            json.dump(self.data, f, indent=4, ensure_ascii=False)
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
+    def add_expense(self):
+        amount = self.ent_amount.get()
+        category = self.cb_category.get()
+        date_str = self.ent_date.get()
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+        # Валидация
+        try:
+            amount = float(amount)
+            if amount <= 0: raise ValueError
+        except ValueError:
+            messagebox.showerror("Ошибка", "Сумма должна быть положительным числом")
+            return
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi
+        try:
+            datetime.strptime(date_str, "%Y-%m-%d")
+        except ValueError:
+            messagebox.showerror("Ошибка", "Формат даты: ГГГГ-ММ-ДД")
+            return
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
+        if not category:
+            messagebox.showerror("Ошибка", "Выберите категорию")
+            return
 
-# Celery stuff
-celerybeat-schedule
-celerybeat.pid
+        self.data.append({"amount": amount, "category": category, "date": date_str})
+        self.save_data()
+        self.update_table()
+        self.ent_amount.delete(0, tk.END)
 
-# Redis
-*.rdb
-*.aof
-*.pid
+    def update_table(self):
+        for i in self.tree.get_children():
+            self.tree.delete(i)
+        
+        f_cat = self.filter_cat.get()
+        f_start = self.filter_start.get()
+        f_end = self.filter_end.get()
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
+        total = 0
+        for item in self.data:
+            # Фильтр по категории
+            if f_cat != "Все" and item['category'] != f_cat:
+                continue
+            
+            # Фильтр по дате
+            try:
+                item_date = datetime.strptime(item['date'], "%Y-%m-%d")
+                if f_start and item_date < datetime.strptime(f_start, "%Y-%m-%d"): continue
+                if f_end and item_date > datetime.strptime(f_end, "%Y-%m-%d"): continue
+            except ValueError: pass
 
-# ActiveMQ
-activemq-data/
+            self.tree.insert("", tk.END, values=(item['amount'], item['category'], item['date']))
+            total += item['amount']
+        
+        self.lbl_total.config(text=f"Итого: {total:.2f}")
 
-# SageMath parsed files
-*.sage.py
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = ExpenseTracker(root)
+    root.mainloop()
 
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Pyre type checker
-.pyre/
-
-# pytype static type analyzer
-.pytype/
-
-# Cython debug symbols
-cython_debug/
-
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
-
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
-
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
-#   that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, 
-#   you could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
-
-# Ruff stuff:
-.ruff_cache/
-
-# PyPI configuration file
-.pypirc
-
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
-
-# Streamlit
-.streamlit/secrets.toml
